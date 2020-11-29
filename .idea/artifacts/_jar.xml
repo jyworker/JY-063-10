@@ -1,0 +1,8 @@
+<component name="ArtifactManager">
+  <artifact type="jar" build-on-make="true" name="四顶棋游戏开发:jar">
+    <output-path>$PROJECT_DIR$/out/artifacts/_jar</output-path>
+    <root id="archive" name="四顶棋游戏开发.jar">
+      <element id="module-output" name="四顶棋游戏开发" />
+    </root>
+  </artifact>
+</component>
