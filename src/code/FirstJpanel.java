@@ -18,6 +18,7 @@ public class FirstJpanel extends Jpanel {
     Boolean tableflag = false;      //排行榜显示标志位
     static Boolean jpanelSwitch = false;      //面板切换标志位，true代表对战面板，false代表首页面板
     static Boolean musicSwitch = false;     //音乐切换标志位，是否切换为开始背景音乐，false代表不需要，true代表需要
+    static int timerMode = GameTimer.MODE_UNLIMITED;      //计时器模式
     int tableDate[] = new int[3];       //存储排行榜数据
     String dateRow = null;        //读取排行榜每行数据
 
@@ -81,6 +82,19 @@ public class FirstJpanel extends Jpanel {
 
                 //选择模式对话框
                 int select = JOptionPane.showConfirmDialog(null, "是否选择人机对弈模式", "模式选择", JOptionPane.YES_NO_CANCEL_OPTION, JOptionPane.QUESTION_MESSAGE);
+                if (select == JOptionPane.CANCEL_OPTION || select == JOptionPane.CLOSED_OPTION) {
+                    return;
+                }
+
+                //选择计时模式对话框
+                String[] timerOptions = {"不限时", "每方10分钟包干", "每步30秒读秒"};
+                int timerSelect = JOptionPane.showOptionDialog(null, "请选择计时模式", "计时模式选择",
+                        JOptionPane.DEFAULT_OPTION, JOptionPane.QUESTION_MESSAGE, null, timerOptions, timerOptions[0]);
+                if (timerSelect == JOptionPane.CLOSED_OPTION) {
+                    return;
+                }
+                timerMode = timerSelect;
+
                 switch (select) {
 
                     //是按钮（人机模式）
@@ -145,7 +159,7 @@ public class FirstJpanel extends Jpanel {
         remove(startButton);
 
         //面板切换
-        jpanel = new Jpanel();      //创建面板实例对象
+        jpanel = new Jpanel(timerMode);      //创建面板实例对象，传入计时模式
         jpanel.setVisible(true);
         jpanelSwitch = true;
         add(jpanel);

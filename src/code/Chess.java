@@ -310,4 +310,13 @@ public class Chess {
         }
         return 3;       //没有获胜方
     }
+
+    //超时判负
+    public int timeoutLose(boolean blackTimedOut) {
+        if (blackTimedOut) {
+            return 2;      //黑棋超时，白棋获胜
+        } else {
+            return 1;       //白棋超时，黑棋获胜
+        }
+    }
 }

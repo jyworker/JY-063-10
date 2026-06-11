@@ -32,11 +32,34 @@ public class Jpanel extends JPanel implements MouseListener {
     Button backButton = new Button(400, 580, 182, 52, "backbutton.png", "backbuttondown.png");        //创建返回按钮实例对象
     Button cancelButton = new Button(100, 580, 182, 52, "cancelbutton.png", "cancelbuttondown.png");      //创建悔棋按钮实例对象
 
-    public Jpanel() {
+    GameTimer gameTimer;
+    boolean gameOver = false;
+    int timeoutWinner = 0;
+
+    public Jpanel(int timerMode) {
 
         //设置布局
         setLayout(null);
         setBounds(0, 0, 965, 755);
+
+        //初始化计时器
+        gameTimer = new GameTimer(timerMode);
+        gameTimer.setTimeoutListener(new GameTimer.TimeoutListener() {
+            @Override
+            public void onTimeout(boolean blackTimedOut) {
+                gameOver = true;
+                if (blackTimedOut) {
+                    timeoutWinner = 2;
+                    JOptionPane.showMessageDialog(null, "黑棋超时，白棋获胜！", "游戏结束", JOptionPane.INFORMATION_MESSAGE);
+                } else {
+                    timeoutWinner = 1;
+                    JOptionPane.showMessageDialog(null, "白棋超时，黑棋获胜！", "游戏结束", JOptionPane.INFORMATION_MESSAGE);
+                }
+                Table.addDate(chess.step);
+                Table.writeDate();
+                repaint();
+            }
+        });
 
         //为面板加入鼠标监听器
         addMouseListener(this);
@@ -64,6 +87,9 @@ public class Jpanel extends JPanel implements MouseListener {
                     chess.downChesser =  !chess.downChesser;      //若悔棋，则改变下棋方
                     chess.removeSelected(chessMap);     //清空选中
                     chess.step--;       //步数减一
+                    if (gameTimer.getMode() != GameTimer.MODE_UNLIMITED && !gameOver) {
+                        gameTimer.switchTurn(chess.downChesser);
+                    }
                 }
                 repaint();
                 Sound.buttonDown();     //按钮音效
@@ -74,11 +100,21 @@ public class Jpanel extends JPanel implements MouseListener {
             @Override
             public void actionPerformed(ActionEvent e) {
                 Sound.buttonDown();     //按钮音效
+                gameTimer.stop();       //停止计时器
                 setVisible(false);      //隐藏对战面板
                 FirstJpanel.jpanelSwitch = false;       //返回首页
                 FirstJpanel.musicSwitch = true;     //切换音乐
             }
         });
+
+        //启动计时器
+        if (gameTimer.getMode() != GameTimer.MODE_UNLIMITED) {
+            gameTimer.start(chess.downChesser);
+        }
+    }
+
+    public Jpanel() {
+        this(GameTimer.MODE_UNLIMITED);
     }
 int count = 0;
 
@@ -119,15 +155,60 @@ int count = 0;
             }
         }
 
+        //绘制计时器
+        if (gameTimer.getMode() != GameTimer.MODE_UNLIMITED) {
+            Font timerFont = new Font("楷体", Font.BOLD, 28);
+            g.setFont(timerFont);
+
+            //黑棋时间
+            g.setColor(Color.BLACK);
+            g.drawString("黑棋时间:", 50, 360);
+            if (gameTimer.getMode() == GameTimer.MODE_TOTAL_TIME) {
+                String blackTime = GameTimer.formatTime(gameTimer.getBlackRemaining());
+                g.drawString(blackTime, 50, 400);
+            } else if (gameTimer.getMode() == GameTimer.MODE_PER_MOVE) {
+                String perMoveTime = GameTimer.formatTime(gameTimer.getPerMoveRemaining());
+                if (chess.downChesser) {
+                    g.setColor(Color.RED);
+                }
+                g.drawString(perMoveTime, 50, 400);
+            }
+
+            //白棋时间
+            g.setColor(Color.WHITE);
+            g.drawString("白棋时间:", 50, 460);
+            if (gameTimer.getMode() == GameTimer.MODE_TOTAL_TIME) {
+                String whiteTime = GameTimer.formatTime(gameTimer.getWhiteRemaining());
+                g.drawString(whiteTime, 50, 500);
+            } else if (gameTimer.getMode() == GameTimer.MODE_PER_MOVE) {
+                String perMoveTime = GameTimer.formatTime(gameTimer.getPerMoveRemaining());
+                if (!chess.downChesser) {
+                    g.setColor(Color.RED);
+                }
+                g.drawString(perMoveTime, 50, 500);
+            }
+        }
+
         //游戏结束
-        if (chess.winLose() == 1 || chess.winLose() == 2) {
+        int winner = chess.winLose();
+        if (gameOver) {
+            winner = timeoutWinner;
+        }
+
+        if (winner == 1 || winner == 2) {
+            //停止计时器
+            gameTimer.stop();
+            gameOver = true;
+
             //更新排行榜数据
-            Table.addDate(chess.step);
-            Table.writeDate();
+            if (timeoutWinner == 0) {
+                Table.addDate(chess.step);
+                Table.writeDate();
+            }
 
             g.drawImage(background, 0, 0, null);      //绘制背景图
             g.drawImage(chess.winerTitle, 350, 30, null);       //绘制获胜方标题
-            if (chess.winLose() == 1) {
+            if (winner == 1) {
                 g.drawImage(chess.blacker, 370, 200, 150, 75, null);      //绘制黑棋下棋方
             } else {
                 g.drawImage(chess.whiteer, 370, 200, 150, 75, null);      //绘制白棋下棋方
@@ -140,12 +221,14 @@ int count = 0;
             //游戏结束后，绘制步数
             Font f = new Font("楷体", 3, 40);
             g.setFont(f);
+            g.setColor(Color.BLACK);
             g.drawString(steps, 370, 350);
         } else {
 
             //游戏内，绘制步数
             Font f = new Font("楷体", 3, 40);
             g.setFont(f);
+            g.setColor(Color.BLACK);
             steps = "步数：" + chess.step;
             g.drawString(steps, 0, 300);
         }
@@ -155,7 +238,7 @@ int count = 0;
         backButton.requestFocus();
 
         //人机下棋
-        if(computer && chess.downChesser){
+        if(computer && chess.downChesser && !gameOver){
             Computer.xx = 0;
             Computer.yy = 0;
             System.out.println("开始调用人机吃子预判");
@@ -170,6 +253,10 @@ int count = 0;
             chess.eatChess(chessMap);       //判断吃子
 //            System.out.println("开始更改下棋方");
                 chess.downChesser = false;
+                //切换计时器
+                if (gameTimer.getMode() != GameTimer.MODE_UNLIMITED) {
+                    gameTimer.switchTurn(chess.downChesser);
+                }
 //            System.out.println("开始重绘");
             repaint();      //棋子移动后，重新绘制
         }
@@ -202,10 +289,15 @@ int count = 0;
 
         //进行判断，是否选中、移动棋子。只有点击下棋方的棋子或空位，才进行
         if ((chess.downChesser && chessMap[clickrow][clickcol] == 1) || (!chess.downChesser && chessMap[clickrow][clickcol] == 2) || chessMap[clickrow][clickcol] == 5) {
+            boolean oldTurn = chess.downChesser;
             chess.selectChess(chessMap, clickrow, clickcol);     //更改棋子选中状态
             chess.reBeforeClick();        //更新上一次点击的位置
             chess.reNowClick(clickrow, clickcol, chessMap);       //更新本次点击的位置
             chess.chessMove(chessMap);    //判断棋子是否需要移动
+            //如果下棋方改变，切换计时器
+            if (oldTurn != chess.downChesser && gameTimer.getMode() != GameTimer.MODE_UNLIMITED && !gameOver) {
+                gameTimer.switchTurn(chess.downChesser);
+            }
             repaint();      //棋子移动后，重新绘制
         }
     }
